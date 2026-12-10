@@ -1,0 +1,10 @@
+services:
+  dvwa:
+    ports: !override
+      - "0.0.0.0:8086:80"
+    environment:
+      - DB_SERVER=db
+      - DEFAULT_SECURITY_LEVEL=low
+      - DISABLE_AUTHENTICATION=true
+    volumes:
+      - ./:/var/www/html
