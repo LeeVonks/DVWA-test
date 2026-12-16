@@ -11,20 +11,27 @@ if( isset( $_POST[ 'Login' ] ) ) {
 
 	$user = $_POST[ 'username' ];
 	$user = stripslashes( $user );
-	$user = mysqli_real_escape_string($GLOBALS["___mysqli_ston"], $user);
 
 	$pass = $_POST[ 'password' ];
 	$pass = stripslashes( $pass );
-	$pass = mysqli_real_escape_string($GLOBALS["___mysqli_ston"], $pass);
 	$pass = md5( $pass );
 
-	$query  = "SELECT * FROM `users` WHERE user='$user' AND password='$pass';";
-	$result = @mysqli_query($GLOBALS["___mysqli_ston"], $query) or die( '<pre>'.  mysqli_connect_error() . '.<br />Try <a href="setup.php">installing again</a>.</pre>' );
+	$stmt = mysqli_prepare( $GLOBALS["___mysqli_ston"], "SELECT * FROM `users` WHERE user = ? AND password = ?;" );
+	if( !$stmt ) {
+		die( '<pre>' . mysqli_connect_error() . '.<br />Try <a href="setup.php">installing again</a>.</pre>' );
+	}
+	mysqli_stmt_bind_param( $stmt, 'ss', $user, $pass );
+	if( !mysqli_stmt_execute( $stmt ) ) {
+		die( '<pre>' . mysqli_connect_error() . '.<br />Try <a href="setup.php">installing again</a>.</pre>' );
+	}
+	$result = mysqli_stmt_get_result( $stmt );
+	mysqli_stmt_close( $stmt );
+	$safe_user = htmlspecialchars( $user, ENT_QUOTES, 'UTF-8' );
 	if( $result && mysqli_num_rows( $result ) == 1 ) {    // Login Successful...
-		$login_state = "<h3 class=\"loginSuccess\">Valid password for '{$user}'</h3>";
+		$login_state = "<h3 class=\"loginSuccess\">Valid password for '{$safe_user}'</h3>";
 	}else{
 		// Login failed
-		$login_state = "<h3 class=\"loginFail\">Wrong password for '{$user}'</h3>";
+		$login_state = "<h3 class=\"loginFail\">Wrong password for '{$safe_user}'</h3>";
 	}
 
 }

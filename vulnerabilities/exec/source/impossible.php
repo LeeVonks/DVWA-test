@@ -5,29 +5,26 @@ if( isset( $_POST[ 'Submit' ]  ) ) {
 	checkToken( $_REQUEST[ 'user_token' ], $_SESSION[ 'session_token' ], 'index.php' );
 
 	// Get input
-	$target = $_REQUEST[ 'ip' ];
-	$target = stripslashes( $target );
+	$target = trim( stripslashes( (string)$_REQUEST[ 'ip' ] ) );
 
-	// Split the IP into 4 octects
-	$octet = explode( ".", $target );
-
-	// Check IF each octet is an integer
-	if( ( is_numeric( $octet[0] ) ) && ( is_numeric( $octet[1] ) ) && ( is_numeric( $octet[2] ) ) && ( is_numeric( $octet[3] ) ) && ( sizeof( $octet ) == 4 ) ) {
-		// If all 4 octets are int's put the IP back together.
-		$target = $octet[0] . '.' . $octet[1] . '.' . $octet[2] . '.' . $octet[3];
+	// Validate IPv4 address strictly
+	if( filter_var( $target, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) !== false ) {
+		// Split the IP into 4 integer octets and reconstruct safely
+		$octet = explode( ".", $target );
+		$safe_target = intval( $octet[0] ) . '.' . intval( $octet[1] ) . '.' . intval( $octet[2] ) . '.' . intval( $octet[3] );
 
 		// Determine OS and execute the ping command.
 		if( stristr( php_uname( 's' ), 'Windows NT' ) ) {
 			// Windows
-			$cmd = shell_exec( 'ping  ' . $target );
+			$cmd = shell_exec( 'ping ' . escapeshellarg( $safe_target ) );
 		}
 		else {
 			// *nix
-			$cmd = shell_exec( 'ping  -c 4 ' . $target );
+			$cmd = shell_exec( 'ping -c 4 ' . escapeshellarg( $safe_target ) );
 		}
 
 		// Feedback for the end user
-		$html .= "<pre>{$cmd}</pre>";
+		$html .= "<pre>" . htmlspecialchars( (string)$cmd, ENT_QUOTES, 'UTF-8' ) . "</pre>";
 	}
 	else {
 		// Ops. Let the user name theres a mistake

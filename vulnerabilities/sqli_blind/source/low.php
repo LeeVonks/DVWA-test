@@ -8,9 +8,15 @@ if( isset( $_GET[ 'Submit' ] ) ) {
 	switch ($_DVWA['SQLI_DB']) {
 		case MYSQL:
 			// Check database
-			$query  = "SELECT first_name, last_name FROM users WHERE user_id = '$id';";
+			$result = false;
 			try {
-				$result = mysqli_query($GLOBALS["___mysqli_ston"],  $query ); // Removed 'or die' to suppress mysql errors
+				$stmt = mysqli_prepare( $GLOBALS["___mysqli_ston"], "SELECT first_name, last_name FROM users WHERE user_id = ?;" );
+				if( $stmt ) {
+					mysqli_stmt_bind_param( $stmt, 's', $id );
+					mysqli_stmt_execute( $stmt );
+					$result = mysqli_stmt_get_result( $stmt );
+					mysqli_stmt_close( $stmt );
+				}
 			} catch (Exception $e) {
 				print "There was an error.";
 				exit;
@@ -29,9 +35,10 @@ if( isset( $_GET[ 'Submit' ] ) ) {
 		case SQLITE:
 			global $sqlite_db_connection;
 
-			$query  = "SELECT first_name, last_name FROM users WHERE user_id = '$id';";
 			try {
-				$results = $sqlite_db_connection->query($query);
+				$stmt = $sqlite_db_connection->prepare( "SELECT first_name, last_name FROM users WHERE user_id = :id;" );
+				$stmt->bindValue( ':id', $id, SQLITE3_TEXT );
+				$results = $stmt->execute();
 				$row = $results->fetchArray();
 				$exists = $row !== false;
 			} catch(Exception $e) {
@@ -46,7 +53,7 @@ if( isset( $_GET[ 'Submit' ] ) ) {
 		$html .= '<pre>User ID exists in the database.</pre>';
 	} else {
 		// User wasn't found, so the page wasn't!
-		header( $_SERVER[ 'SERVER_PROTOCOL' ] . ' 404 Not Found' );
+		http_response_code( 404 );
 
 		// Feedback for end user
 		$html .= '<pre>User ID is MISSING from the database.</pre>';
