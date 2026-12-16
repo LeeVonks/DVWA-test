@@ -44,8 +44,22 @@ try {
 	exit;
 }
 
-$query = "UPDATE users SET first_name = '" . $data->first_name . "', last_name = '" .  $data->surname . "' where user_id = " . $data->id . "";
-$result = mysqli_query($GLOBALS["___mysqli_ston"],  $query ) or die( '<pre>' . ((is_object($GLOBALS["___mysqli_ston"])) ? mysqli_error($GLOBALS["___mysqli_ston"]) : (($___mysqli_res = mysqli_connect_error()) ? $___mysqli_res : false)) . '</pre>' );
+$first_name = isset( $data->first_name ) ? (string) $data->first_name : '';
+$surname = isset( $data->surname ) ? (string) $data->surname : '';
+$user_id = isset( $data->id ) ? intval( $data->id ) : 0;
+
+$stmt = mysqli_prepare( $GLOBALS["___mysqli_ston"], "UPDATE users SET first_name = ?, last_name = ? WHERE user_id = ?" );
+if ( !$stmt ) {
+	die( '<pre>' . ((is_object($GLOBALS["___mysqli_ston"])) ? mysqli_error($GLOBALS["___mysqli_ston"]) : (($___mysqli_res = mysqli_connect_error()) ? $___mysqli_res : false)) . '</pre>' );
+}
+mysqli_stmt_bind_param( $stmt, 'ssi', $first_name, $surname, $user_id );
+$result = mysqli_stmt_execute( $stmt );
+if ( !$result ) {
+	$err = mysqli_stmt_error( $stmt );
+	mysqli_stmt_close( $stmt );
+	die( '<pre>' . htmlspecialchars( $err, ENT_QUOTES, 'UTF-8' ) . '</pre>' );
+}
+mysqli_stmt_close( $stmt );
 
 print json_encode (array ("result" => "ok"));
 exit;

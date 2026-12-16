@@ -17,13 +17,28 @@ $docs = array(
 	'copying'        => array( 'type' => 'markdown', 'legend' => 'Copying', 'file' => 'COPYING.txt' ),
 );
 
-$selectedDocId = isset( $_GET[ 'doc' ] ) ? $_GET[ 'doc' ] : '';
-if( !array_key_exists( $selectedDocId, $docs ) ) {
-	$selectedDocId = 'readme';
+$selectedDocId = isset( $_GET[ 'doc' ] ) ? $_GET[ 'doc' ] : 'readme';
+switch( $selectedDocId ) {
+	case 'PDF':
+		$selectedDocId = 'PDF';
+		$readFile = 'docs/pdf.html';
+		break;
+	case 'changelog':
+		$selectedDocId = 'changelog';
+		$readFile = 'CHANGELOG.md';
+		break;
+	case 'copying':
+		$selectedDocId = 'copying';
+		$readFile = 'COPYING.txt';
+		break;
+	case 'readme':
+	default:
+		$selectedDocId = 'readme';
+		$readFile = 'README.md';
+		break;
 }
-$readFile = $docs[ $selectedDocId ][ 'file' ];
 
-$instructions = file_get_contents( DVWA_WEB_PAGE_TO_ROOT.$readFile );
+$instructions = file_get_contents( DVWA_WEB_PAGE_TO_ROOT . $readFile );
 
 if ($docs[ $selectedDocId ]['type'] == "markdown") {
 	$parsedown = new ParseDown();

@@ -4,9 +4,18 @@ if (!defined('DVWA_WEB_PAGE_TO_ROOT')) {
 }
 
 // Get current user's ID
-$query = "SELECT user_id, role FROM users WHERE user = '" . dvwaCurrentUser() . "';";
-$result = mysqli_query($GLOBALS["___mysqli_ston"], $query);
-$row = ($result && mysqli_num_rows($result) > 0) ? mysqli_fetch_assoc($result) : array('user_id' => 0, 'role' => '');
+$current_user = dvwaCurrentUser();
+$user_stmt = mysqli_prepare($GLOBALS["___mysqli_ston"], "SELECT user_id, role FROM users WHERE user = ?");
+$row = array('user_id' => 0, 'role' => '');
+if ($user_stmt) {
+    mysqli_stmt_bind_param($user_stmt, 's', $current_user);
+    mysqli_stmt_execute($user_stmt);
+    $result = mysqli_stmt_get_result($user_stmt);
+    if ($result && mysqli_num_rows($result) > 0) {
+        $row = mysqli_fetch_assoc($result);
+    }
+    mysqli_stmt_close($user_stmt);
+}
 $current_user_id = intval($row['user_id']);
 $role = $row['role'];
 
@@ -74,11 +83,14 @@ if (isset($_GET['action']) && isset($_GET['user_id'])) {
             }
             
             // Log the access attempt
-            $ip = isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : $_SERVER['REMOTE_ADDR'];
-            $target_id = $user_exists ? $id : 0; // Use 0 for non-existent users
-            $log_query = "INSERT INTO bac_log (user_id, target_id, ip_address) VALUES 
-                        ({$current_user_id}, {$target_id}, '{$ip}')";
-            mysqli_query($GLOBALS["___mysqli_ston"], $log_query);
+            $ip = isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? (string) $_SERVER['HTTP_X_FORWARDED_FOR'] : (isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '');
+            $target_id = $user_exists ? intval($id) : 0; // Use 0 for non-existent users
+            $log_stmt = mysqli_prepare($GLOBALS["___mysqli_ston"], "INSERT INTO bac_log (user_id, target_id, ip_address) VALUES (?, ?, ?)");
+            if ($log_stmt) {
+                mysqli_stmt_bind_param($log_stmt, 'iis', $current_user_id, $target_id, $ip);
+                mysqli_stmt_execute($log_stmt);
+                mysqli_stmt_close($log_stmt);
+            }
         } catch (Exception $e) {
             // Silently fail if logging doesn't work
         }
