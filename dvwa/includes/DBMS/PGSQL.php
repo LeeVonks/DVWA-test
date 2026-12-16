@@ -6,6 +6,11 @@ This file contains all of the code to setup the initial PostgreSQL database. (se
 
 */
 
+if( !defined( 'DVWA_WEB_PAGE_TO_ROOT' ) ) {
+	http_response_code( 403 );
+	exit( 'Direct access not permitted.' );
+}
+
 // Connect to server
 if( !@pg_connect("host={$_DVWA[ 'db_server' ]} port={$_DVWA[ 'db_port' ]} user={$_DVWA[ 'db_user' ]} password={$_DVWA[ 'db_password' ]}") ) {
 	dvwaMessagePush( "Could not connect to the database.<br/>Please check the config file." );
@@ -53,9 +58,11 @@ if( !pg_query( $create_tb ) ) {
 dvwaMessagePush( "'users' table was created." );
 
 // Get the base directory for the avatar media...
-$baseUrl = 'http://'.$_SERVER[ 'SERVER_NAME' ].$_SERVER[ 'PHP_SELF' ];
-$stripPos = strpos( $baseUrl, 'dvwa/setup.php' );
-$baseUrl = substr( $baseUrl, 0, $stripPos ).'dvwa/hackable/users/';
+$base_dir = isset( $_SERVER[ 'SCRIPT_NAME' ] ) ? str_replace( 'setup.php', '', $_SERVER[ 'SCRIPT_NAME' ] ) : '/';
+if( !preg_match( '/^\/[A-Za-z0-9_\/-]*$/', $base_dir ) ) {
+	$base_dir = '/';
+}
+$baseUrl = $base_dir . 'hackable/users/';
 
 $insert = "INSERT INTO users VALUES
 	('1','admin','admin','admin',MD5('password'),$1),
