@@ -17,39 +17,46 @@ if( isset( $_POST[ 'Login' ] ) ) {
 
 	checkToken( $_REQUEST[ 'user_token' ], $session_token, 'login.php' );
 
-	$user = $_POST[ 'username' ];
-	$user = stripslashes( $user );
-	$user = ((isset($GLOBALS["___mysqli_ston"]) && is_object($GLOBALS["___mysqli_ston"])) ? mysqli_real_escape_string($GLOBALS["___mysqli_ston"],  $user ) : ((trigger_error("[MySQLConverterToo] Fix the mysql_escape_string() call! This code does not work.", E_USER_ERROR)) ? "" : ""));
-
-	$pass = $_POST[ 'password' ];
-	$pass = stripslashes( $pass );
-	$pass = ((isset($GLOBALS["___mysqli_ston"]) && is_object($GLOBALS["___mysqli_ston"])) ? mysqli_real_escape_string($GLOBALS["___mysqli_ston"],  $pass ) : ((trigger_error("[MySQLConverterToo] Fix the mysql_escape_string() call! This code does not work.", E_USER_ERROR)) ? "" : ""));
-	$pass = md5( $pass );
+	$user = isset( $_POST[ 'username' ] ) ? stripslashes( (string) $_POST[ 'username' ] ) : '';
+	$pass_raw = isset( $_POST[ 'password' ] ) ? stripslashes( (string) $_POST[ 'password' ] ) : '';
 
 	// Validate that username and password are not empty (improved login validation).
-	if( trim( $user ) === '' || trim( $_POST[ 'password' ] ) === '' ) {
+	if( trim( $user ) === '' || trim( $pass_raw ) === '' ) {
 		dvwaMessagePush( 'Username and password cannot be empty. Login failed.' );
 		dvwaRedirect( 'login.php' );
 		exit;
 	}
 
-	$query = ("SELECT table_schema, table_name, create_time
-				FROM information_schema.tables
-				WHERE table_schema='{$_DVWA['db_database']}' AND table_name='users'
-				LIMIT 1");
-	$result = @mysqli_query($GLOBALS["___mysqli_ston"],  $query );
-	if( mysqli_num_rows( $result ) != 1 ) {
+	$pass = md5( $pass_raw );
+
+	$stmt_check = mysqli_prepare(
+		$GLOBALS["___mysqli_ston"],
+		"SELECT table_schema, table_name, create_time FROM information_schema.tables WHERE table_schema = ? AND table_name = 'users' LIMIT 1"
+	);
+	mysqli_stmt_bind_param( $stmt_check, 's', $_DVWA['db_database'] );
+	mysqli_stmt_execute( $stmt_check );
+	$result = mysqli_stmt_get_result( $stmt_check );
+	if( !$result || mysqli_num_rows( $result ) != 1 ) {
+		mysqli_stmt_close( $stmt_check );
 		dvwaMessagePush( "First time using DVWA.<br />Need to run 'setup.php'." );
 		dvwaRedirect( DVWA_WEB_PAGE_TO_ROOT . 'setup.php' );
 	}
+	mysqli_stmt_close( $stmt_check );
 
-	$query  = "SELECT * FROM `users` WHERE user='$user' AND password='$pass';";
-	$result = @mysqli_query($GLOBALS["___mysqli_ston"],  $query ) or die( '<pre>' . ((is_object($GLOBALS["___mysqli_ston"])) ? mysqli_error($GLOBALS["___mysqli_ston"]) : (($___mysqli_res = mysqli_connect_error()) ? $___mysqli_res : false)) . '.<br />Try <a href="setup.php">installing again</a>.</pre>' );
+	$stmt = mysqli_prepare( $GLOBALS["___mysqli_ston"], "SELECT * FROM `users` WHERE user = ? AND password = ?" );
+	if( !$stmt ) {
+		die( '<pre>' . ((is_object($GLOBALS["___mysqli_ston"])) ? mysqli_error($GLOBALS["___mysqli_ston"]) : (($___mysqli_res = mysqli_connect_error()) ? $___mysqli_res : false)) . '.<br />Try <a href="setup.php">installing again</a>.</pre>' );
+	}
+	mysqli_stmt_bind_param( $stmt, 'ss', $user, $pass );
+	mysqli_stmt_execute( $stmt );
+	$result = mysqli_stmt_get_result( $stmt );
 	if( $result && mysqli_num_rows( $result ) == 1 ) {    // Login Successful...
-		dvwaMessagePush( "You have logged in as '{$user}'" );
+		mysqli_stmt_close( $stmt );
+		dvwaMessagePush( "You have logged in as '" . htmlspecialchars( $user, ENT_QUOTES, 'UTF-8' ) . "'" );
 		dvwaLogin( $user );
 		dvwaRedirect( DVWA_WEB_PAGE_TO_ROOT . 'index.php' );
 	}
+	mysqli_stmt_close( $stmt );
 
 	// Login failed
 	dvwaMessagePush( 'Login failed' );

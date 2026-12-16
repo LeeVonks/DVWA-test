@@ -82,10 +82,18 @@ class HealthController
 	
 	private function checkConnectivity() {
 		$input = (array) json_decode(file_get_contents('php://input'), TRUE);
-		if (array_key_exists ("target", $input)) {
-			$target = $input['target'];
+		if (array_key_exists ("target", $input) && is_string($input['target'])) {
+			$target = trim($input['target']);
+			$isValidIp = filter_var($target, FILTER_VALIDATE_IP) !== false;
+			$isValidHost = strlen($target) <= 253 && preg_match('/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/', $target) === 1;
 
-			exec ("ping -c 4 " . $target, $output, $ret_var);
+			if (!$isValidIp && !$isValidHost) {
+				$response['status_code_header'] = 'HTTP/1.1 400 Bad Request';
+				$response['body'] = json_encode (array ("status" => "Invalid target"));
+				return $response;
+			}
+
+			exec ("ping -c 4 -- " . escapeshellarg($target), $output, $ret_var);
 
 			if ($ret_var == 0) {
 				$response['status_code_header'] = 'HTTP/1.1 200 OK';
