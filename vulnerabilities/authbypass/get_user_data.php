@@ -4,6 +4,9 @@ require_once DVWA_WEB_PAGE_TO_ROOT . 'dvwa/includes/dvwaPage.inc.php';
 
 dvwaDatabaseConnect();
 
+header( 'Content-Type: application/json; charset=UTF-8' );
+header( 'X-Content-Type-Options: nosniff' );
+
 /*
 On high and impossible, only the admin is allowed to retrieve the data.
 */
@@ -19,15 +22,9 @@ $guestbook = '';
 $users = array();
 
 while ($row = mysqli_fetch_row($result) ) { 
-	if( dvwaSecurityLevelGet() == 'impossible' ) { 
-		$user_id = $row[0];
-		$first_name = htmlspecialchars( $row[1] );
-		$surname = htmlspecialchars( $row[2] );
-	} else {
-		$user_id = $row[0];
-		$first_name = $row[1];
-		$surname = $row[2];
-	}   
+	$user_id    = intval( $row[0] );
+	$first_name = htmlspecialchars( (string)$row[1], ENT_QUOTES, 'UTF-8' );
+	$surname    = htmlspecialchars( (string)$row[2], ENT_QUOTES, 'UTF-8' );
 
 	$user = array (
 					"user_id" => $user_id,
@@ -37,6 +34,6 @@ while ($row = mysqli_fetch_row($result) ) {
 	$users[] = $user;
 }
 
-print json_encode ($users);
+print json_encode ($users, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 exit;
 ?>
